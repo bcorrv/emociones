@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Emoción Diaria" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>Emoción Diaria</title>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Registro personal</p>
+      <h1>Emoción Diaria</h1>
+    </div>
+    <img class="app-icon" src="icon-192.png" alt="" />
+  </header>
+
+  <main class="container">
+    <nav class="tabs" aria-label="Secciones">
+      <button class="tab active" data-view="new">Nuevo</button>
+      <button class="tab" data-view="history">Historial</button>
+      <button class="tab" data-view="report">Reporte</button>
+      <button class="tab" data-view="settings">Datos</button>
+    </nav>
+
+    <section id="view-new" class="view active">
+      <form id="entryForm" class="card">
+        <div class="form-head">
+          <h2 id="formTitle">Nuevo registro</h2>
+          <button type="button" id="cancelEditBtn" class="link hidden">Cancelar edición</button>
+        </div>
+
+        <label>
+          Fecha
+          <input id="entryDate" type="date" required />
+        </label>
+
+        <div class="wheel-field">
+          <div class="label-row">
+            <p class="label">Rueda de emociones</p>
+            <button id="clearEmotionBtn" class="link" type="button">Reiniciar selección</button>
+          </div>
+
+          <div id="emotionSteps" class="emotion-steps" aria-label="Selección actual"></div>
+          <p id="wheelInstruction" class="hint compact"></p>
+
+          <div class="wheel-shell" aria-label="Rueda interactiva de emociones">
+            <div id="emotionWheel" class="wheel"></div>
+          </div>
+
+          <div id="emotionOptions" class="option-grid" aria-label="Opciones de emoción"></div>
+
+          <div id="selectedEmotionBox" class="selected-emotion empty">
+            <span class="muted">Ruta emocional</span>
+            <strong>Elige centro → zona media → exterior</strong>
+          </div>
+        </div>
+
+        <label>
+          Intensidad: <span id="intensityValue">5</span>/10
+          <input id="intensity" type="range" min="1" max="10" value="5" />
+        </label>
+
+        <label>
+          Contexto o etiquetas <span class="muted">(opcional, separa con coma)</span>
+          <input id="tags" type="text" placeholder="trabajo, familia, salud..." />
+        </label>
+
+        <label>
+          ¿Por qué me sentí así?
+          <textarea id="note" rows="6" placeholder="Escribe un párrafo breve. Qué pasó, qué interpretaste y qué necesitabas..." required></textarea>
+        </label>
+
+        <button class="primary" type="submit">Guardar registro</button>
+        <p class="hint">Tus datos quedan guardados en este dispositivo/navegador. Exporta un respaldo si vas a cambiar de teléfono o borrar Safari.</p>
+      </form>
+    </section>
+
+    <section id="view-history" class="view">
+      <div class="card">
+        <div class="form-head">
+          <h2>Historial</h2>
+          <button id="clearFiltersBtn" class="link" type="button">Limpiar filtros</button>
+        </div>
+        <div class="filters">
+          <label>Desde <input id="historyFrom" type="date" /></label>
+          <label>Hasta <input id="historyTo" type="date" /></label>
+          <label>Emoción centro
+            <select id="historyCenter">
+              <option value="">Todas</option>
+            </select>
+          </label>
+        </div>
+        <div id="historyList" class="list"></div>
+      </div>
+    </section>
+
+    <section id="view-report" class="view">
+      <div class="card">
+        <h2>Exportar PDF</h2>
+        <p class="muted">Selecciona un rango de fechas. El reporte incluye resumen, frecuencia de emociones y detalle diario.</p>
+        <div class="filters two">
+          <label>Desde <input id="reportFrom" type="date" /></label>
+          <label>Hasta <input id="reportTo" type="date" /></label>
+        </div>
+        <button id="generatePdfBtn" class="primary" type="button">Generar PDF</button>
+        <div id="reportPreview" class="summary"></div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <div class="card">
+        <h2>Datos y respaldo</h2>
+        <p class="muted">Esto es local. No hay servidor, cuenta ni nube.</p>
+        <div class="stack">
+          <button id="exportJsonBtn" type="button">Exportar respaldo JSON</button>
+          <label class="file-btn">
+            Importar respaldo JSON
+            <input id="importJsonInput" type="file" accept="application/json" hidden />
+          </label>
+          <button id="deleteAllBtn" class="danger" type="button">Borrar todos los registros</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" crossorigin="anonymous"></script>
+  <script src="app.js"></script>
+</body>
+</html>
