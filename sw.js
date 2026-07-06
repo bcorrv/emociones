@@ -1,4 +1,4 @@
-const CACHE_NAME = "emocion-diaria-v3";
+const CACHE_NAME = "emocion-diaria-v5";
 const ASSETS = [
   "./",
   "./index.html",

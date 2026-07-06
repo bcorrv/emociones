@@ -62,6 +62,25 @@
           </div>
         </div>
 
+
+
+        <div class="body-field">
+          <div class="label-row">
+            <p class="label">Registro corporal</p>
+            <button id="clearBodyBtn" class="link" type="button">Limpiar cuerpo</button>
+          </div>
+          <p class="hint compact">Abre una zona corporal y marca los puntos donde sentiste algo. Si no logras ubicarlo, selecciona “Sin sensación clara”.</p>
+          <div id="bodySelector" class="body-groups" aria-label="Selector de partes del cuerpo"></div>
+          <div id="selectedBodyBox" class="selected-body empty">
+            <span class="muted">Cuerpo</span>
+            <strong>Elige una o más zonas</strong>
+          </div>
+          <label>
+            ¿Cómo se sintió en el cuerpo? <span class="muted">(opcional)</span>
+            <textarea id="bodyNote" rows="3" placeholder="Ej.: presión en el pecho, nudo en la garganta, calor en la cara, tensión en hombros..."></textarea>
+          </label>
+        </div>
+
         <label>
           Intensidad: <span id="intensityValue">5</span>/10
           <input id="intensity" type="range" min="1" max="10" value="5" />

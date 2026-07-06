@@ -1,4 +1,6 @@
-const STORAGE_KEY = "emocion_diaria_entries_v3";
+const STORAGE_KEY = "emocion_diaria_entries_v5";
+const STORAGE_KEY_V4 = "emocion_diaria_entries_v4";
+const STORAGE_KEY_V3 = "emocion_diaria_entries_v3";
 const STORAGE_KEY_V2 = "emocion_diaria_entries_v2";
 const STORAGE_KEY_V1 = "emocion_diaria_entries_v1";
 
@@ -41,9 +43,52 @@ const WHEEL = [
   }
 ];
 
+const BODY_GROUPS = [
+  {
+    group: "Cabeza y cara",
+    parts: ["Cabeza", "Frente / sienes", "Cuero cabelludo", "Ojos", "Oídos", "Nariz / senos nasales", "Mejillas", "Boca / labios", "Lengua", "Dientes", "Mandíbula", "Rostro completo"]
+  },
+  {
+    group: "Cuello y garganta",
+    parts: ["Cuello", "Nuca", "Garganta", "Voz", "Tráquea", "Base del cuello"]
+  },
+  {
+    group: "Torso frontal",
+    parts: ["Pecho", "Corazón / palpitaciones", "Costillas", "Diafragma", "Abdomen alto", "Estómago / digestión", "Abdomen bajo", "Ombligo"]
+  },
+  {
+    group: "Espalda",
+    parts: ["Hombros", "Omóplatos", "Espalda alta", "Espalda media", "Espalda baja", "Columna", "Zona lumbar"]
+  },
+  {
+    group: "Brazos y manos",
+    parts: ["Brazos", "Axilas", "Codos", "Antebrazos", "Muñecas", "Manos", "Palmas", "Dedos de las manos"]
+  },
+  {
+    group: "Pelvis y zona baja",
+    parts: ["Pelvis", "Caderas", "Glúteos", "Ingle", "Genitales", "Suelo pélvico"]
+  },
+  {
+    group: "Piernas",
+    parts: ["Muslos", "Rodillas", "Pantorrillas", "Espinillas", "Tobillos"]
+  },
+  {
+    group: "Pies",
+    parts: ["Pies", "Plantas", "Talones", "Dedos de los pies"]
+  },
+  {
+    group: "Sensaciones generales",
+    parts: ["Piel", "Respiración", "Temperatura", "Energía general", "Peso / liviandad", "Tensión general", "Hormigueo", "Náusea", "Mareo", "Todo el cuerpo", "Sin sensación clara"]
+  }
+];
+
+const NO_CLEAR_BODY_PART = "Sin sensación clara";
+
 let entries = [];
 let editingId = null;
 let selection = { center: null, middle: null, outer: null, color: null };
+let selectedBodyParts = new Set();
+let openBodyGroups = new Set();
 
 const $ = (id) => document.getElementById(id);
 
@@ -85,6 +130,18 @@ function findEmotionMeta(label) {
   return null;
 }
 
+
+
+function normalizeBodyParts(value) {
+  if (Array.isArray(value)) return value.map(v => String(v).trim()).filter(Boolean);
+  if (typeof value === "string") return value.split(",").map(v => v.trim()).filter(Boolean);
+  return [];
+}
+
+function entryBodyParts(entry) {
+  return normalizeBodyParts(entry?.bodyParts || entry?.body || entry?.bodyZones || []);
+}
+
 function normalizeEntry(entry) {
   const outer = entry.emotionOuter || entry.outer || entry.emotion || entry.specific || "";
   const middle = entry.emotionMiddle || entry.middle || entry.secondary || "";
@@ -98,7 +155,9 @@ function normalizeEntry(entry) {
     emotionOuter: outer,
     emotion: outer || middle || center,
     wheelZone: center,
-    color
+    color,
+    bodyParts: entryBodyParts(entry),
+    bodyNote: entry.bodyNote || entry.bodySensation || ""
   };
 }
 
@@ -107,6 +166,20 @@ function loadEntries() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       entries = JSON.parse(raw).map(normalizeEntry);
+      return;
+    }
+
+    const v4 = localStorage.getItem(STORAGE_KEY_V4);
+    if (v4) {
+      entries = JSON.parse(v4).map(normalizeEntry);
+      saveEntries();
+      return;
+    }
+
+    const v3 = localStorage.getItem(STORAGE_KEY_V3);
+    if (v3) {
+      entries = JSON.parse(v3).map(normalizeEntry);
+      saveEntries();
       return;
     }
 
@@ -500,6 +573,108 @@ function renderEmotionUI() {
   renderSelectedEmotionBox();
 }
 
+
+function allBodyParts() {
+  return BODY_GROUPS.flatMap(group => group.parts);
+}
+
+function bodyGroupSelectedCount(group) {
+  return group.parts.filter(part => selectedBodyParts.has(part)).length;
+}
+
+function toggleBodyGroup(groupName) {
+  if (openBodyGroups.has(groupName)) openBodyGroups.delete(groupName);
+  else openBodyGroups.add(groupName);
+  renderBodySelector();
+}
+
+function expandGroupsWithSelection() {
+  BODY_GROUPS.forEach(group => {
+    if (bodyGroupSelectedCount(group) > 0) openBodyGroups.add(group.group);
+  });
+}
+
+function toggleBodyPart(part) {
+  if (!allBodyParts().includes(part)) return;
+
+  if (part === NO_CLEAR_BODY_PART) {
+    selectedBodyParts = selectedBodyParts.has(NO_CLEAR_BODY_PART) ? new Set() : new Set([NO_CLEAR_BODY_PART]);
+  } else {
+    selectedBodyParts.delete(NO_CLEAR_BODY_PART);
+    if (selectedBodyParts.has(part)) selectedBodyParts.delete(part);
+    else selectedBodyParts.add(part);
+  }
+
+  expandGroupsWithSelection();
+  renderBodySelector();
+  renderSelectedBodyBox();
+}
+
+function clearBodySelection() {
+  selectedBodyParts = new Set();
+  openBodyGroups = new Set();
+  $("bodyNote").value = "";
+  renderBodySelector();
+  renderSelectedBodyBox();
+}
+
+function renderBodySelector() {
+  const root = $("bodySelector");
+  if (!root) return;
+  root.innerHTML = BODY_GROUPS.map((group, index) => {
+    const isOpen = openBodyGroups.has(group.group);
+    const selectedCount = bodyGroupSelectedCount(group);
+    return `
+      <section class="body-group ${isOpen ? "open" : ""}">
+        <button type="button" class="body-group-toggle" data-body-group="${escapeHtml(group.group)}" aria-expanded="${isOpen}" aria-controls="body-panel-${index}">
+          <span>
+            <strong>${escapeHtml(group.group)}</strong>
+            <small>${selectedCount ? `${selectedCount} seleccionado${selectedCount === 1 ? "" : "s"}` : "Toca para desplegar"}</small>
+          </span>
+          <span class="chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div id="body-panel-${index}" class="body-chip-grid ${isOpen ? "" : "collapsed"}">
+          ${group.parts.map(part => `
+            <button type="button" class="body-chip ${selectedBodyParts.has(part) ? "selected" : ""}" data-body-part="${escapeHtml(part)}">${escapeHtml(part)}</button>
+          `).join("")}
+        </div>
+      </section>
+    `;
+  }).join("");
+
+  document.querySelectorAll("[data-body-group]").forEach(btn => {
+    btn.addEventListener("click", () => toggleBodyGroup(btn.dataset.bodyGroup));
+  });
+
+  document.querySelectorAll("[data-body-part]").forEach(btn => {
+    btn.addEventListener("click", () => toggleBodyPart(btn.dataset.bodyPart));
+  });
+}
+
+function renderSelectedBodyBox() {
+  const box = $("selectedBodyBox");
+  if (!box) return;
+  const parts = [...selectedBodyParts];
+  box.className = `selected-body ${parts.length ? "" : "empty"}`;
+
+  if (!parts.length) {
+    box.innerHTML = `<span class="muted">Cuerpo</span><strong>Elige una o más zonas</strong>`;
+    return;
+  }
+
+  box.innerHTML = `
+    <span class="muted">Cuerpo</span>
+    <strong>${escapeHtml(parts.join(", "))}</strong>
+    <span class="muted">${parts.length} zona${parts.length === 1 ? "" : "s"} seleccionada${parts.length === 1 ? "" : "s"}</span>
+  `;
+}
+
+function initBodySelector() {
+  $("clearBodyBtn").addEventListener("click", clearBodySelection);
+  renderBodySelector();
+  renderSelectedBodyBox();
+}
+
 function initTabs() {
   document.querySelectorAll(".tab").forEach(btn => {
     btn.addEventListener("click", () => showView(btn.dataset.view));
@@ -545,6 +720,11 @@ function initForm() {
       return;
     }
 
+    if (!selectedBodyParts.size) {
+      toast("Marca al menos una zona corporal. Si no la ubicas, usa ‘Sin sensación clara’.");
+      return;
+    }
+
     const entry = {
       id: editingId || uid(),
       date: $("entryDate").value,
@@ -555,6 +735,8 @@ function initForm() {
       wheelZone: selection.center,
       color: selection.color,
       intensity: Number($("intensity").value),
+      bodyParts: [...selectedBodyParts],
+      bodyNote: $("bodyNote").value.trim(),
       tags: $("tags").value.split(",").map(t => t.trim()).filter(Boolean),
       note: $("note").value.trim(),
       createdAt: editingId ? (entries.find(x => x.id === editingId)?.createdAt || new Date().toISOString()) : new Date().toISOString(),
@@ -597,6 +779,7 @@ function resetForm() {
   $("intensity").value = "5";
   $("intensityValue").textContent = "5";
   clearSelection();
+  clearBodySelection();
 }
 
 function entryCenter(entry) {
@@ -633,6 +816,11 @@ function editEntry(id) {
   $("intensityValue").textContent = entry.intensity;
   $("tags").value = (entry.tags || []).join(", ");
   $("note").value = entry.note;
+  $("bodyNote").value = entry.bodyNote || "";
+  selectedBodyParts = new Set(entryBodyParts(entry));
+  expandGroupsWithSelection();
+  renderBodySelector();
+  renderSelectedBodyBox();
   selection = {
     center: entry.emotionCenter || null,
     middle: entry.emotionMiddle || null,
@@ -681,6 +869,9 @@ function renderHistory() {
 
   list.innerHTML = filtered.map(e => {
     const tags = (e.tags || []).map(t => `<span class="pill">#${escapeHtml(t)}</span>`).join("");
+    const body = entryBodyParts(e);
+    const bodyHtml = body.length ? `<div class="body-history"><span class="muted">Cuerpo:</span> ${body.map(p => `<span class="pill body-pill">${escapeHtml(p)}</span>`).join("")}</div>` : "";
+    const bodyNoteHtml = e.bodyNote ? `<p class="body-note"><span class="muted">Sensación corporal:</span> ${escapeHtml(e.bodyNote)}</p>` : "";
     return `
       <article class="entry">
         <div class="entry-head">
@@ -693,6 +884,8 @@ function renderHistory() {
           </div>
         </div>
         <p class="entry-note">${escapeHtml(e.note)}</p>
+        ${bodyHtml}
+        ${bodyNoteHtml}
         <div>${tags}</div>
         <div class="entry-actions">
           <button type="button" onclick="editEntry('${e.id}')">Editar</button>
@@ -728,18 +921,22 @@ function summarize(list) {
   const countsCenter = {};
   const countsMiddle = {};
   const countsOuter = {};
+  const countsBody = {};
   let totalIntensity = 0;
 
   list.forEach(e => {
     countsCenter[e.emotionCenter || "Sin centro"] = (countsCenter[e.emotionCenter || "Sin centro"] || 0) + 1;
     countsMiddle[e.emotionMiddle || "Sin zona media"] = (countsMiddle[e.emotionMiddle || "Sin zona media"] || 0) + 1;
     countsOuter[e.emotionOuter || "Sin exterior"] = (countsOuter[e.emotionOuter || "Sin exterior"] || 0) + 1;
+    entryBodyParts(e).forEach(part => {
+      countsBody[part] = (countsBody[part] || 0) + 1;
+    });
     totalIntensity += Number(e.intensity || 0);
   });
 
   const top = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1])[0] || ["-", 0];
   const avg = list.length ? (totalIntensity / list.length).toFixed(1) : "0.0";
-  return { countsCenter, countsMiddle, countsOuter, topCenter: top(countsCenter), topMiddle: top(countsMiddle), topOuter: top(countsOuter), avg };
+  return { countsCenter, countsMiddle, countsOuter, countsBody, topCenter: top(countsCenter), topMiddle: top(countsMiddle), topOuter: top(countsOuter), topBody: top(countsBody), avg };
 }
 
 function renderReportPreview() {
@@ -758,6 +955,7 @@ function renderReportPreview() {
       <div class="metric"><span class="muted">Intensidad promedio</span><strong>${s.avg}/10</strong></div>
       <div class="metric"><span class="muted">Centro frecuente</span><strong>${escapeHtml(s.topCenter[0])}</strong></div>
       <div class="metric"><span class="muted">Exterior frecuente</span><strong>${escapeHtml(s.topOuter[0])}</strong></div>
+      <div class="metric"><span class="muted">Zona corporal frecuente</span><strong>${escapeHtml(s.topBody[0])}</strong></div>
     </div>
   `;
 }
@@ -835,11 +1033,13 @@ async function generatePdf() {
   text(`Centro más frecuente: ${s.topCenter[0]} (${s.topCenter[1]})`);
   text(`Zona media más frecuente: ${s.topMiddle[0]} (${s.topMiddle[1]})`);
   text(`Exterior más frecuente: ${s.topOuter[0]} (${s.topOuter[1]})`);
+  text(`Zona corporal más frecuente: ${s.topBody[0]} (${s.topBody[1]})`);
   y += 4;
 
   frequencySection("Frecuencia por centro", s.countsCenter);
   frequencySection("Frecuencia por zona media", s.countsMiddle);
   frequencySection("Frecuencia por exterior", s.countsOuter);
+  frequencySection("Frecuencia corporal", s.countsBody);
 
   text("Detalle diario", margin, 14, "bold");
   y += 1;
@@ -852,6 +1052,8 @@ async function generatePdf() {
 
     text(`${formatDate(e.date)} — ${entryPath(e)}`, margin, 12, "bold");
     text(`Intensidad: ${e.intensity}/10${e.tags?.length ? " | Etiquetas: " + e.tags.join(", ") : ""}`, margin, 10);
+    text(`Cuerpo: ${entryBodyParts(e).join(", ") || "-"}`, margin, 10);
+    if (e.bodyNote) wrapped(`Sensación corporal: ${e.bodyNote}`, margin, pageW - margin * 2, 10);
     wrapped(e.note, margin, pageW - margin * 2, 10);
     y += 3;
   });
@@ -891,7 +1093,7 @@ function initBackup() {
   $("exportJsonBtn").addEventListener("click", () => {
     const payload = {
       app: "Emoción Diaria",
-      version: 3,
+      version: 5,
       exportedAt: new Date().toISOString(),
       entries
     };
@@ -953,6 +1155,7 @@ function boot() {
   renderEmotionUI();
   initTabs();
   initForm();
+  initBodySelector();
   initFilters();
   initReport();
   initBackup();

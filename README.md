@@ -1,16 +1,17 @@
 # Emoción Diaria PWA
 
-Mini PWA para iPhone: registra emociones diarias, texto libre, intensidad, etiquetas y exporta reportes PDF.
+Mini PWA para iPhone: registra emociones diarias, intensidad, registro corporal, texto libre, etiquetas y exporta reportes PDF.
 
-## Versión 3
+## Versión 5
 
 Cambios principales:
 
-- Rueda por pasos para que se lea mejor en iPhone.
-- Selección explícita de 3 niveles: centro → zona media → exterior.
-- No se infiere la emoción exterior desde la zona media: se selecciona manualmente.
-- Opciones grandes bajo la rueda para mejorar legibilidad y accesibilidad.
-- Historial y PDF muestran la ruta emocional completa.
+- El registro corporal ahora es colapsable por zonas.
+- Al tocar una zona, se despliegan sus puntos específicos.
+- Amplía el mapa corporal: cabeza/cara, cuello/garganta, torso, espalda, brazos/manos, pelvis, piernas, pies y sensaciones generales.
+- Mantiene selección múltiple de puntos corporales.
+- “Sin sensación clara” funciona como opción excluyente para no mezclarla con puntos específicos.
+- Historial y PDF siguen mostrando las zonas corporales seleccionadas.
 
 ## Cómo publicar en GitHub Pages
 

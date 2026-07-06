@@ -1,7 +1,7 @@
 {
   "name": "Emoción Diaria",
   "short_name": "Emoción",
-  "description": "Registro diario de emociones con rueda interactiva y exportación PDF.",
+  "description": "Registro diario de emociones, cuerpo y exportación PDF.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#fff7f7",
